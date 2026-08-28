@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2f5fae">
+<title>Планер встреч</title>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Source+Sans+3:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+  :root{
+    --bg:#f2f4f7;
+    --surface:#ffffff;
+    --surface-alt:#eaedf3;
+    --text:#1a2030;
+    --text-muted:#666f80;
+    --border:#dee2ea;
+    --accent:#2f5fae;
+    --accent-hover:#234a8a;
+    --accent-soft:#e7eefb;
+    --danger:#b4433a;
+    --danger-soft:#fbeceb;
+    --success:#3f7a52;
+    --success-soft:#e9f4ec;
+    --shadow:0 1px 2px rgba(20,24,33,.06),0 4px 14px rgba(20,24,33,.05);
+    --radius:12px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#11141b;
+      --surface:#181c25;
+      --surface-alt:#20242f;
+      --text:#e7e9ee;
+      --text-muted:#9aa1b2;
+      --border:#2b3040;
+      --accent:#84a6e8;
+      --accent-hover:#a2bdf0;
+      --accent-soft:#22304a;
+      --danger:#e2897f;
+      --danger-soft:#3a2224;
+      --success:#84c39a;
+      --success-soft:#1e3126;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#11141b;
+    --surface:#181c25;
+    --surface-alt:#20242f;
+    --text:#e7e9ee;
+    --text-muted:#9aa1b2;
+    --border:#2b3040;
+    --accent:#84a6e8;
+    --accent-hover:#a2bdf0;
+    --accent-soft:#22304a;
+    --danger:#e2897f;
+    --danger-soft:#3a2224;
+    --success:#84c39a;
+    --success-soft:#1e3126;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.35);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Source Sans 3",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-size:15px;
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  h1,h2,h3,.brand,.tabbar button,.btn,label.field-label{
+    font-family:"Archivo",system-ui,sans-serif;
+  }
+  .mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;}
+  button{font:inherit;}
+  input,select,textarea{font-family:inherit;font-size:15px;}
+
+  a{color:var(--accent);}
+
+  /* App shell */
+  #app{
+    max-width:640px;
+    margin:0 auto;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    background:var(--bg);
+    position:relative;
+    padding-bottom:76px;
+  }
+
+  header.topbar{
+    position:sticky;
+    top:0;
+    z-index:20;
+    background:var(--surface);
+    border-bottom:1px solid var(--border);
+    padding:14px 16px 12px;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:12px;
+  }
+  header.topbar .brand{
+    font-weight:700;
+    font-size:19px;
+    letter-spacing:.2px;
+  }
+  header.topbar .today{
+    font-size:12.5px;
+    color:var(--text-muted);
+    white-space:nowrap;
+  }
+
+  .banner{
+    margin:10px 16px 0;
+    background:var(--accent-soft);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:10px 12px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:13.5px;
+  }
+  .banner p{margin:0;flex:1;color:var(--text);}
+  .banner .btn{padding:6px 12px;font-size:13px;}
+  .banner .dismiss{
+    background:none;border:none;color:var(--text-muted);cursor:pointer;
+    font-size:16px;line-height:1;padding:4px;
+  }
+
+  main{flex:1;padding:14px 16px 24px;}
+
+  section.view{display:none;}
+  section.view.active{display:block;}
+
+  .view-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:12px;
+    gap:10px;
+  }
+  .view-head h1{font-size:17px;margin:0;font-weight:700;}
+
+  .range-label{font-size:11.5px;color:var(--text-muted);margin:-4px 0 12px;}
+
+  .segmented{
+    display:inline-flex;
+    background:var(--surface-alt);
+    border-radius:8px;
+    padding:2px;
+    gap:2px;
+  }
+  .segmented button{
+    border:none;background:transparent;color:var(--text-muted);
+    padding:5px 11px;border-radius:6px;font-size:12.5px;font-weight:600;cursor:pointer;
+  }
+  .segmented button.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow);}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    background:var(--accent);color:#fff;border:none;
+    padding:9px 14px;border-radius:9px;font-weight:600;font-size:14px;
+    cursor:pointer;white-space:nowrap;
+  }
+  .btn:hover{background:var(--accent-hover);}
+  .btn.secondary{background:var(--surface-alt);color:var(--text);}
+  .btn.secondary:hover{background:var(--border);}
+  .btn.danger{background:var(--danger-soft);color:var(--danger);}
+  .btn.danger:hover{background:var(--danger);color:#fff;}
+  .btn.ghost{background:none;color:var(--accent);padding:9px 6px;}
+  .btn.block{width:100%;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+
+  .fab{
+    position:fixed;
+    right:calc(50% - 320px + 18px);
+    bottom:92px;
+    width:52px;height:52px;border-radius:16px;
+    background:var(--accent);color:#fff;border:none;
+    font-size:26px;line-height:1;font-weight:600;
+    box-shadow:var(--shadow);cursor:pointer;z-index:15;
+  }
+  @media (max-width:679px){
+    .fab{right:20px;}
+  }
+  .fab:hover{background:var(--accent-hover);}
+
+  /* date group */
+  .date-heading{
+    font-family:"Archivo",sans-serif;
+    font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+    color:var(--text-muted);
+    margin:18px 0 8px;
+  }
+  .date-heading:first-child{margin-top:0;}
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:12px 13px;
+    margin-bottom:8px;
+    cursor:pointer;
+    display:flex;
+    gap:12px;
+    align-items:flex-start;
+  }
+  .card:hover{border-color:var(--accent);}
+  .card .time-col{
+    flex:0 0 auto;
+    min-width:52px;
+    text-align:left;
+    padding-top:1px;
+  }
+  .card .time-col .t{font-size:14.5px;font-weight:600;}
+  .card .time-col .dur{font-size:11px;color:var(--text-muted);display:block;margin-top:1px;}
+  .card .main-col{flex:1;min-width:0;}
+  .card .title-row{display:flex;align-items:center;gap:6px;}
+  .card .m-title{font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .card .m-sub{font-size:12.5px;color:var(--text-muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .card.past{opacity:.55;}
+  .bell{font-size:12px;flex:0 0 auto;color:var(--accent);}
+  .card.note-in-schedule{background:var(--surface-alt);border-style:dashed;}
+  .card.note-in-schedule .t{font-size:16px;}
+
+  .empty{
+    text-align:center;
+    color:var(--text-muted);
+    padding:48px 16px;
+    font-size:13.5px;
+  }
+
+  /* Notes */
+  .note-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:12px 13px;margin-bottom:8px;
+  }
+  .note-card .note-meta{font-size:11px;color:var(--text-muted);margin-bottom:5px;}
+  .note-card.highlight{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .note-date-row{margin:8px 0 2px;}
+  .date-input{
+    padding:7px 9px;border:1px solid var(--border);border-radius:8px;
+    background:var(--bg);color:var(--text);font-size:13px;
+  }
+  .date-input:focus{border-color:var(--accent);outline:none;}
+  .note-card textarea{
+    width:100%;border:none;resize:vertical;background:transparent;color:var(--text);
+    min-height:20px;padding:0;outline:none;font-size:14px;
+  }
+  .note-card .note-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:6px;}
+  .note-composer{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:10px;margin-bottom:14px;
+  }
+  .note-composer textarea{
+    width:100%;border:none;resize:vertical;min-height:44px;background:transparent;color:var(--text);
+    outline:none;font-size:14px;padding:2px;
+  }
+  .note-composer .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;}
+  .hint{font-size:11.5px;color:var(--text-muted);margin-top:6px;}
+
+  /* Contacts */
+  .contact-row{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:11px;cursor:pointer;
+  }
+  .contact-row:hover{border-color:var(--accent);}
+  .avatar{
+    width:36px;height:36px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:0 0 auto;
+    font-family:"Archivo",sans-serif;
+  }
+  .contact-row .c-name{font-weight:600;font-size:14px;}
+  .contact-row .c-sub{font-size:12.5px;color:var(--text-muted);}
+
+  /* Tab bar */
+  nav.tabbar{
+    position:fixed;
+    left:0;right:0;bottom:0;
+    background:var(--surface);
+    border-top:1px solid var(--border);
+    display:flex;
+    z-index:20;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  nav.tabbar .rail{
+    max-width:640px;margin:0 auto;display:flex;width:100%;
+  }
+  nav.tabbar button{
+    flex:1;background:none;border:none;padding:9px 4px 8px;cursor:pointer;
+    color:var(--text-muted);font-size:11.5px;font-weight:600;
+    display:flex;flex-direction:column;align-items:center;gap:3px;
+  }
+  nav.tabbar button .ic{font-size:18px;line-height:1;}
+  nav.tabbar button.active{color:var(--accent);}
+
+  /* Modal sheet */
+  .overlay{
+    position:fixed;inset:0;background:rgba(15,18,24,.44);
+    display:none;align-items:flex-end;justify-content:center;z-index:40;
+  }
+  .overlay.open{display:flex;}
+  .sheet{
+    background:var(--surface);
+    width:100%;max-width:640px;
+    border-radius:16px 16px 0 0;
+    max-height:88vh;
+    overflow-y:auto;
+    padding:16px 16px calc(20px + env(safe-area-inset-bottom));
+    box-shadow:0 -8px 30px rgba(0,0,0,.2);
+  }
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .sheet-head h2{margin:0;font-size:16.5px;}
+  .sheet-head .close{background:none;border:none;color:var(--text-muted);font-size:20px;cursor:pointer;padding:2px 6px;}
+
+  .field{margin-bottom:13px;}
+  .field label.field-label{
+    display:block;font-size:12px;font-weight:600;color:var(--text-muted);
+    margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em;
+  }
+  .field input[type="text"],
+  .field input[type="date"],
+  .field input[type="time"],
+  .field input[type="email"],
+  .field input[type="tel"],
+  .field select,
+  .field textarea{
+    width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:8px;
+    background:var(--bg);color:var(--text);outline:none;
+  }
+  .field textarea{min-height:64px;resize:vertical;}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);}
+  .field-row{display:flex;gap:10px;}
+  .field-row .field{flex:1;}
+
+  .check-list{
+    display:flex;flex-direction:column;gap:2px;
+    border:1px solid var(--border);border-radius:8px;padding:4px;max-height:160px;overflow-y:auto;
+  }
+  .check-item{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:6px;font-size:14px;}
+  .check-item:hover{background:var(--surface-alt);}
+  .check-item input{width:16px;height:16px;}
+  .no-contacts-hint{font-size:12.5px;color:var(--text-muted);padding:8px;}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;}
+  .chip{
+    background:var(--accent-soft);color:var(--accent);border-radius:100px;
+    padding:4px 10px;font-size:12.5px;font-weight:600;
+  }
+
+  .detail-block{margin-bottom:14px;}
+  .detail-block .k{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);font-weight:700;margin-bottom:4px;}
+  .detail-block .v{font-size:14.5px;white-space:pre-wrap;}
+
+  .toast-wrap{
+    position:fixed;left:0;right:0;bottom:78px;display:flex;justify-content:center;z-index:60;
+    pointer-events:none;
+  }
+  .toast{
+    background:var(--text);color:var(--bg);padding:9px 16px;border-radius:10px;
+    font-size:13.5px;box-shadow:var(--shadow);opacity:0;transform:translateY(6px);
+    transition:opacity .2s,transform .2s;max-width:calc(100% - 40px);
+  }
+  .toast.show{opacity:1;transform:translateY(0);}
+
+  @media (prefers-reduced-motion:reduce){
+    .toast{transition:none;}
+  }
+</style>
+
+<div id="app">
+  <header class="topbar">
+    <div class="brand">Планер встреч</div>
+    <div class="today mono" id="todayLabel">—</div>
+  </header>
+
+  <div class="banner" id="notifBanner" style="display:none;">
+    <p>Включите уведомления браузера, чтобы получать напоминания о встречах.</p>
+    <button class="btn" id="enableNotifBtn">Включить</button>
+    <button class="dismiss" id="dismissNotifBtn" aria-label="Скрыть">×</button>
+  </div>
+
+  <main>
+    <!-- MEETINGS -->
+    <section class="view active" id="view-meetings">
+      <div class="view-head">
+        <h1>Встречи</h1>
+        <div class="segmented" id="meetingsFilter">
+          <button data-filter="twoweeks" class="active">2 недели</button>
+          <button data-filter="all">Все</button>
+        </div>
+      </div>
+      <div class="range-label mono" id="meetingsRangeLabel"></div>
+      <div id="meetingsList"></div>
+    </section>
+
+    <!-- NOTES -->
+    <section class="view" id="view-notes">
+      <div class="view-head">
+        <h1>Заметки</h1>
+      </div>
+      <div class="note-composer">
+        <textarea id="newNoteText" placeholder="Новая заметка…"></textarea>
+        <div class="row">
+          <input type="date" id="newNoteDate" class="date-input" title="Показать во вкладке «Встречи» на эту дату (необязательно)">
+          <button class="btn" id="addNoteBtn">Сохранить</button>
+        </div>
+        <div class="hint">Если указать дату, заметка появится и во вкладке «Встречи»</div>
+      </div>
+      <div id="notesList"></div>
+    </section>
+
+    <!-- CONTACTS -->
+    <section class="view" id="view-contacts">
+      <div class="view-head">
+        <h1>Контакты</h1>
+        <button class="btn secondary" id="addContactBtnInline">+ Контакт</button>
+      </div>
+      <div id="contactsList"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <div class="rail">
+      <button data-tab="meetings" class="active"><span class="ic">📅</span>Встречи</button>
+      <button data-tab="notes"><span class="ic">📝</span>Заметки</button>
+      <button data-tab="contacts"><span class="ic">👤</span>Контакты</button>
+    </div>
+  </nav>
+
+  <button class="fab" id="fabAdd" aria-label="Добавить">+</button>
+</div>
+
+<!-- Meeting form sheet -->
+<div class="overlay" id="meetingOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="meetingFormTitle">Новая встреча</h2>
+      <button class="close" data-close="meetingOverlay">×</button>
+    </div>
+    <input type="hidden" id="meetingId">
+    <div class="field">
+      <label class="field-label">Название</label>
+      <input type="text" id="mTitle" placeholder="Например: Совещание по проекту">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label class="field-label">Дата</label>
+        <input type="date" id="mDate">
+      </div>
+      <div class="field">
+        <label class="field-label">Время</label>
+        <input type="time" id="mTime">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label class="field-label">Длительность</label>
+        <select id="mDuration">
+          <option value="15">15 мин</option>
+          <option value="30" selected>30 мин</option>
+          <option value="45">45 мин</option>
+          <option value="60">1 час</option>
+          <option value="90">1,5 часа</option>
+          <option value="120">2 часа</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label">Напоминание</label>
+        <select id="mReminder">
+          <option value="0">Без напоминания</option>
+          <option value="5">За 5 мин</option>
+          <option value="15" selected>За 15 мин</option>
+          <option value="30">За 30 мин</option>
+          <option value="60">За 1 час</option>
+          <option value="1440">За 1 день</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-label">Место</label>
+      <input type="text" id="mLocation" placeholder="Кабинет, адрес или ссылка">
+    </div>
+    <div class="field">
+      <label class="field-label">Участники</label>
+      <div class="check-list" id="mParticipants"></div>
+    </div>
+    <div class="field">
+      <label class="field-label">Заметки</label>
+      <textarea id="mNotes" placeholder="Повестка, детали…"></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn block" id="saveMeetingBtn">Сохранить</button>
+    </div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn secondary block" data-close="meetingOverlay">Отмена</button>
+      <button class="btn danger" id="deleteMeetingBtn" style="display:none;">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Meeting detail sheet -->
+<div class="overlay" id="detailOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="detailTitle">Встреча</h2>
+      <button class="close" data-close="detailOverlay">×</button>
+    </div>
+    <div class="detail-block">
+      <div class="k">Когда</div>
+      <div class="v mono" id="detailWhen"></div>
+    </div>
+    <div class="detail-block" id="detailLocationBlock">
+      <div class="k">Место</div>
+      <div class="v" id="detailLocation"></div>
+    </div>
+    <div class="detail-block" id="detailParticipantsBlock">
+      <div class="k">Участники</div>
+      <div class="chips" id="detailParticipants"></div>
+    </div>
+    <div class="detail-block" id="detailNotesBlock">
+      <div class="k">Заметки</div>
+      <div class="v" id="detailNotes"></div>
+    </div>
+    <div class="detail-block">
+      <div class="k">Пригласить участников</div>
+      <div class="hint" style="margin:0 0 8px;">Кнопка скачает файл встречи (.ics) и откроет письмо — прикрепите скачанный файл, тогда у контакта появится приглашение с напоминанием в его собственном календаре.</div>
+      <div class="btn-row">
+        <button class="btn" id="remindMailBtn">Пригласить письмом</button>
+        <button class="btn secondary" id="icsBtn">Только .ics</button>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn secondary" id="remindSmsBtn">Написать SMS</button>
+        <button class="btn secondary" id="remindCopyBtn">Скопировать текст</button>
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:6px;">
+      <button class="btn secondary block" id="editMeetingBtn">Изменить встречу</button>
+    </div>
+  </div>
+</div>
+
+<!-- Contact form sheet -->
+<div class="overlay" id="contactOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="contactFormTitle">Новый контакт</h2>
+      <button class="close" data-close="contactOverlay">×</button>
+    </div>
+    <input type="hidden" id="contactId">
+    <div class="field">
+      <label class="field-label">Имя</label>
+      <input type="text" id="cName" placeholder="Имя и фамилия">
+    </div>
+    <div class="field">
+      <label class="field-label">Email</label>
+      <input type="email" id="cEmail" placeholder="name@company.com">
+    </div>
+    <div class="field">
+      <label class="field-label">Телефон</label>
+      <input type="tel" id="cPhone" placeholder="+7 700 000 00 00">
+    </div>
+    <div class="btn-row">
+      <button class="btn block" id="saveContactBtn">Сохранить</button>
+    </div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn secondary block" data-close="contactOverlay">Отмена</button>
+      <button class="btn danger" id="deleteContactBtn" style="display:none;">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Send note sheet -->
+<div class="overlay" id="noteSendOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>Отправить заметку</h2>
+      <button class="close" data-close="noteSendOverlay">×</button>
+    </div>
+    <input type="hidden" id="noteSendId">
+    <div class="field">
+      <label class="field-label">Получатели</label>
+      <div class="check-list" id="noteSendContacts"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="noteSendMailBtn">Написать письмом</button>
+      <button class="btn secondary" id="noteSendSmsBtn">SMS</button>
+    </div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn secondary block" id="noteSendCopyBtn">Скопировать текст</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap"><div class="toast" id="toast"></div></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "planner_state_v1";
+  var memoryFallback = null;
+
+  function loadState(){
+    var fallback = {
+      contacts: [],
+      meetings: [],
+      notes: [],
+      settings: { defaultReminder: 15 }
+    };
+    try{
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        var parsed = JSON.parse(raw);
+        parsed.contacts = parsed.contacts || [];
+        parsed.meetings = parsed.meetings || [];
+        parsed.notes = parsed.notes || [];
+        parsed.settings = parsed.settings || fallback.settings;
+        return parsed;
+      }
+    }catch(e){ /* storage unavailable */ }
+    if(memoryFallback) return memoryFallback;
+    return fallback;
+  }
+
+  var state = loadState();
+
+  function persist(){
+    try{
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }catch(e){
+      memoryFallback = state;
+    }
+  }
+
+  function uid(){
+    return Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  }
+
+  function pad(n){ return n<10 ? "0"+n : ""+n; }
+
+  function fmtDateHeading(d){
+    var today = new Date(); today.setHours(0,0,0,0);
+    var tomorrow = new Date(today.getTime()+86400000);
+    var target = new Date(d); target.setHours(0,0,0,0);
+    if(target.getTime()===today.getTime()) return "Сегодня";
+    if(target.getTime()===tomorrow.getTime()) return "Завтра";
+    var days = ["вс","пн","вт","ср","чт","пт","сб"];
+    var months = ["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"];
+    return days[target.getDay()] + ", " + target.getDate() + " " + months[target.getMonth()];
+  }
+
+  function shortDate(d){
+    var months = ["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"];
+    return d.getDate() + " " + months[d.getMonth()];
+  }
+
+  function meetingDate(m){
+    var parts = m.date.split("-");
+    var t = m.time.split(":");
+    return new Date(parseInt(parts[0],10), parseInt(parts[1],10)-1, parseInt(parts[2],10), parseInt(t[0],10), parseInt(t[1],10));
+  }
+
+  function meetingEndDate(m){
+    return new Date(meetingDate(m).getTime() + (m.duration||30)*60000);
+  }
+
+  function todayLabel(){
+    var d = new Date();
+    var days = ["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
+    var months = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+    return days[d.getDay()].charAt(0).toUpperCase()+days[d.getDay()].slice(1) + ", " + d.getDate() + " " + months[d.getMonth()];
+  }
+
+  // ---------- Toast ----------
+  var toastTimer = null;
+  function showToast(msg){
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2600);
+  }
+
+  // ---------- Tabs ----------
+  var tabs = ["meetings","notes","contacts"];
+  function switchTab(name){
+    tabs.forEach(function(t){
+      document.getElementById("view-"+t).classList.toggle("active", t===name);
+    });
+    document.querySelectorAll(".tabbar button").forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-tab")===name);
+    });
+    document.getElementById("fabAdd").style.display = (name==="contacts") ? "none" : "flex";
+    document.getElementById("fabAdd").style.alignItems = "center";
+    document.getElementById("fabAdd").style.justifyContent = "center";
+  }
+  document.querySelectorAll(".tabbar button").forEach(function(b){
+    b.addEventListener("click", function(){ switchTab(b.getAttribute("data-tab")); });
+  });
+
+  // ---------- Overlays ----------
+  function openOverlay(id){ document.getElementById(id).classList.add("open"); }
+  function closeOverlay(id){ document.getElementById(id).classList.remove("open"); }
+  document.querySelectorAll("[data-close]").forEach(function(btn){
+    btn.addEventListener("click", function(){ closeOverlay(btn.getAttribute("data-close")); });
+  });
+  document.querySelectorAll(".overlay").forEach(function(ov){
+    ov.addEventListener("click", function(e){ if(e.target===ov) ov.classList.remove("open"); });
+  });
+
+  // ---------- Rendering: Meetings ----------
+  var currentFilter = "twoweeks";
+  document.querySelectorAll("#meetingsFilter button").forEach(function(b){
+    b.addEventListener("click", function(){
+      currentFilter = b.getAttribute("data-filter");
+      document.querySelectorAll("#meetingsFilter button").forEach(function(x){ x.classList.toggle("active", x===b); });
+      renderMeetings();
+    });
+  });
+
+  function contactName(id){
+    var c = state.contacts.find(function(c){ return c.id===id; });
+    return c ? c.name : null;
+  }
+
+  function dateOnly(s){
+    var p = s.split("-");
+    return new Date(parseInt(p[0],10), parseInt(p[1],10)-1, parseInt(p[2],10));
+  }
+
+  function truncate(s, n){
+    s = s || "";
+    return s.length > n ? s.slice(0, n-1) + "…" : s;
+  }
+
+  function renderMeetings(){
+    var list = document.getElementById("meetingsList");
+    var now = new Date();
+    var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    var meetingItems = state.meetings.map(function(m){
+      return { kind: "meeting", data: m, d: meetingDate(m) };
+    });
+    var noteItems = state.notes.filter(function(n){ return !!n.date; }).map(function(n){
+      return { kind: "note", data: n, d: dateOnly(n.date) };
+    });
+
+    var rangeLabel = document.getElementById("meetingsRangeLabel");
+    if(currentFilter==="twoweeks"){
+      var horizon = new Date(now);
+      horizon.setDate(horizon.getDate()+14);
+      rangeLabel.textContent = shortDate(now) + " – " + shortDate(horizon);
+      var horizonEnd = new Date(horizon); horizonEnd.setHours(23,59,59,999);
+      meetingItems = meetingItems.filter(function(it){ return meetingEndDate(it.data) >= now && it.d <= horizonEnd; });
+      noteItems = noteItems.filter(function(it){ return it.d >= todayStart && it.d <= horizonEnd; });
+    } else {
+      rangeLabel.textContent = "";
+    }
+
+    var items = meetingItems.concat(noteItems).sort(function(a,b){ return a.d - b.d; });
+
+    if(items.length===0){
+      list.innerHTML = '<div class="empty">' + (currentFilter==="twoweeks" ? "Нет встреч в ближайшие две недели" : "Встреч пока нет") + '</div>';
+      return;
+    }
+    var html = "";
+    var lastHeading = null;
+    items.forEach(function(it){
+      var heading = fmtDateHeading(it.d);
+      if(heading !== lastHeading){
+        html += '<div class="date-heading">' + heading + '</div>';
+        lastHeading = heading;
+      }
+      if(it.kind === "meeting"){
+        var m = it.data;
+        var isPast = meetingEndDate(m) < now;
+        var names = (m.participantIds||[]).map(contactName).filter(Boolean);
+        var subParts = [];
+        if(m.location) subParts.push(m.location);
+        if(names.length) subParts.push(names.length + " " + declineParticipant(names.length));
+        html += '<div class="card' + (isPast?" past":"") + '" data-id="' + m.id + '">' +
+          '<div class="time-col"><span class="t mono">' + m.time + '</span><span class="dur mono">' + m.duration + ' мин</span></div>' +
+          '<div class="main-col">' +
+            '<div class="title-row"><span class="m-title">' + escapeHtml(m.title) + '</span>' + (m.reminderMinutes>0 ? '<span class="bell">🔔</span>' : '') + '</div>' +
+            (subParts.length ? '<div class="m-sub">' + escapeHtml(subParts.join(" · ")) + '</div>' : '') +
+          '</div>' +
+        '</div>';
+      } else {
+        var n = it.data;
+        var isPastNote = it.d < todayStart;
+        html += '<div class="card note-in-schedule' + (isPastNote?" past":"") + '" data-note-id="' + n.id + '">' +
+          '<div class="time-col"><span class="t">📝</span></div>' +
+          '<div class="main-col">' +
+            '<div class="title-row"><span class="m-title">' + escapeHtml(truncate(n.text, 60)) + '</span></div>' +
+            '<div class="m-sub">Заметка</div>' +
+          '</div>' +
+        '</div>';
+      }
+    });
+    list.innerHTML = html;
+    list.querySelectorAll(".card[data-id]").forEach(function(card){
+      card.addEventListener("click", function(){
+        openMeetingDetail(card.getAttribute("data-id"));
+      });
+    });
+    list.querySelectorAll(".card[data-note-id]").forEach(function(card){
+      card.addEventListener("click", function(){
+        goToNote(card.getAttribute("data-note-id"));
+      });
+    });
+  }
+
+  function goToNote(noteId){
+    switchTab("notes");
+    setTimeout(function(){
+      var el = document.querySelector('.note-card[data-id="'+noteId+'"]');
+      if(el){
+        el.scrollIntoView({ block: "center", behavior: "smooth" });
+        el.classList.add("highlight");
+        setTimeout(function(){ el.classList.remove("highlight"); }, 1600);
+      }
+    }, 60);
+  }
+
+  function declineParticipant(n){
+    var m10=n%10, m100=n%100;
+    if(m100>=11 && m100<=14) return "участников";
+    if(m10===1) return "участник";
+    if(m10>=2 && m10<=4) return "участника";
+    return "участников";
+  }
+
+  function escapeHtml(s){
+    return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  // ---------- Meeting form ----------
+  function populateParticipantChecklist(selectedIds){
+    var box = document.getElementById("mParticipants");
+    selectedIds = selectedIds || [];
+    if(state.contacts.length===0){
+      box.innerHTML = '<div class="no-contacts-hint">Нет контактов. Добавьте их во вкладке «Контакты».</div>';
+      return;
+    }
+    box.innerHTML = state.contacts.map(function(c){
+      var checked = selectedIds.indexOf(c.id) !== -1 ? "checked" : "";
+      return '<label class="check-item"><input type="checkbox" value="' + c.id + '" ' + checked + '>' + escapeHtml(c.name) + '</label>';
+    }).join("");
+  }
+
+  function openMeetingForm(meeting){
+    document.getElementById("meetingFormTitle").textContent = meeting ? "Изменить встречу" : "Новая встреча";
+    document.getElementById("meetingId").value = meeting ? meeting.id : "";
+    document.getElementById("mTitle").value = meeting ? meeting.title : "";
+    var d = new Date();
+    document.getElementById("mDate").value = meeting ? meeting.date : (d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()));
+    document.getElementById("mTime").value = meeting ? meeting.time : pad(d.getHours()) + ":" + pad(Math.ceil(d.getMinutes()/5)*5 % 60);
+    document.getElementById("mDuration").value = meeting ? meeting.duration : 30;
+    document.getElementById("mReminder").value = meeting ? meeting.reminderMinutes : state.settings.defaultReminder;
+    document.getElementById("mLocation").value = meeting ? (meeting.location||"") : "";
+    document.getElementById("mNotes").value = meeting ? (meeting.notes||"") : "";
+    populateParticipantChecklist(meeting ? meeting.participantIds : []);
+    document.getElementById("deleteMeetingBtn").style.display = meeting ? "inline-flex" : "none";
+    openOverlay("meetingOverlay");
+  }
+
+  document.getElementById("fabAdd").addEventListener("click", function(){
+    var activeTab = document.querySelector(".tabbar button.active").getAttribute("data-tab");
+    if(activeTab==="notes"){
+      switchTab("notes");
+      document.getElementById("newNoteText").focus();
+    } else {
+      openMeetingForm(null);
+    }
+  });
+
+  document.getElementById("saveMeetingBtn").addEventListener("click", function(){
+    var title = document.getElementById("mTitle").value.trim();
+    if(!title){ showToast("Введите название встречи"); return; }
+    var date = document.getElementById("mDate").value;
+    var time = document.getElementById("mTime").value;
+    if(!date || !time){ showToast("Укажите дату и время"); return; }
+    var id = document.getElementById("meetingId").value;
+    var participantIds = Array.prototype.slice.call(document.querySelectorAll("#mParticipants input:checked")).map(function(i){ return i.value; });
+    var data = {
+      id: id || uid(),
+      title: title,
+      date: date,
+      time: time,
+      duration: parseInt(document.getElementById("mDuration").value, 10),
+      reminderMinutes: parseInt(document.getElementById("mReminder").value, 10),
+      location: document.getElementById("mLocation").value.trim(),
+      notes: document.getElementById("mNotes").value.trim(),
+      participantIds: participantIds,
+      notified: false
+    };
+    if(id){
+      var idx = state.meetings.findIndex(function(m){ return m.id===id; });
+      data.notified = state.meetings[idx].notified && state.meetings[idx].reminderMinutes===data.reminderMinutes;
+      state.meetings[idx] = data;
+    } else {
+      state.meetings.push(data);
+    }
+    persist();
+    closeOverlay("meetingOverlay");
+    renderMeetings();
+    showToast("Встреча сохранена");
+  });
+
+  document.getElementById("deleteMeetingBtn").addEventListener("click", function(){
+    var id = document.getElementById("meetingId").value;
+    state.meetings = state.meetings.filter(function(m){ return m.id!==id; });
+    persist();
+    closeOverlay("meetingOverlay");
+    renderMeetings();
+    showToast("Встреча удалена");
+  });
+
+  // ---------- Meeting detail ----------
+  var currentDetailId = null;
+  function openMeetingDetail(id){
+    var m = state.meetings.find(function(m){ return m.id===id; });
+    if(!m) return;
+    currentDetailId = id;
+    document.getElementById("detailTitle").textContent = m.title;
+    var d = meetingDate(m);
+    document.getElementById("detailWhen").textContent = fmtDateHeading(d) + ", " + m.time + " · " + m.duration + " мин";
+    var locBlock = document.getElementById("detailLocationBlock");
+    if(m.location){ locBlock.style.display=""; document.getElementById("detailLocation").textContent = m.location; }
+    else { locBlock.style.display="none"; }
+    var pBlock = document.getElementById("detailParticipantsBlock");
+    var names = (m.participantIds||[]).map(contactName).filter(Boolean);
+    if(names.length){
+      pBlock.style.display="";
+      document.getElementById("detailParticipants").innerHTML = names.map(function(n){ return '<span class="chip">'+escapeHtml(n)+'</span>'; }).join("");
+    } else { pBlock.style.display="none"; }
+    var nBlock = document.getElementById("detailNotesBlock");
+    if(m.notes){ nBlock.style.display=""; document.getElementById("detailNotes").textContent = m.notes; }
+    else { nBlock.style.display="none"; }
+    var hasEmails = (m.participantIds||[]).some(function(id){
+      var c = state.contacts.find(function(c){ return c.id===id; });
+      return c && c.email;
+    });
+    var hasPhones = (m.participantIds||[]).some(function(id){
+      var c = state.contacts.find(function(c){ return c.id===id; });
+      return c && c.phone;
+    });
+    document.getElementById("remindMailBtn").disabled = !hasEmails;
+    document.getElementById("remindSmsBtn").disabled = !hasPhones;
+    openOverlay("detailOverlay");
+  }
+
+  document.getElementById("editMeetingBtn").addEventListener("click", function(){
+    var m = state.meetings.find(function(m){ return m.id===currentDetailId; });
+    closeOverlay("detailOverlay");
+    openMeetingForm(m);
+  });
+
+  function cleanPhone(phone){
+    return String(phone).replace(/[\s()\-]/g, "");
+  }
+
+  function smsHref(numbers, body){
+    var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    var sep = isIOS ? "&" : "?";
+    return "sms:" + numbers.join(",") + sep + "body=" + encodeURIComponent(body);
+  }
+
+  function reminderText(m){
+    var d = meetingDate(m);
+    var lines = [
+      "Напоминание о встрече: " + m.title,
+      fmtDateHeading(d) + ", " + m.time + " (" + m.duration + " мин)"
+    ];
+    if(m.location) lines.push("Место: " + m.location);
+    if(m.notes) lines.push("Заметки: " + m.notes);
+    return lines.join("\n");
+  }
+
+  document.getElementById("remindMailBtn").addEventListener("click", function(){
+    var m = state.meetings.find(function(m){ return m.id===currentDetailId; });
+    if(!m) return;
+    var emails = (m.participantIds||[]).map(function(id){
+      var c = state.contacts.find(function(c){ return c.id===id; });
+      return c && c.email;
+    }).filter(Boolean);
+    downloadFile("meeting-" + m.date + ".ics", buildIcs(m), "text/calendar");
+    var subject = encodeURIComponent("Приглашение: " + m.title);
+    var body = encodeURIComponent(reminderText(m) + "\n\nВо вложении файл встречи (.ics) — прикрепите его к письму и добавьте в календарь, чтобы получить напоминание.");
+    var href = "mailto:" + emails.join(",") + "?subject=" + subject + "&body=" + body;
+    setTimeout(function(){ window.location.href = href; }, 350);
+  });
+
+  document.getElementById("remindSmsBtn").addEventListener("click", function(){
+    var m = state.meetings.find(function(m){ return m.id===currentDetailId; });
+    if(!m) return;
+    var phones = (m.participantIds||[]).map(function(id){
+      var c = state.contacts.find(function(c){ return c.id===id; });
+      return c && c.phone ? cleanPhone(c.phone) : null;
+    }).filter(Boolean);
+    if(phones.length===0){ showToast("У участников нет телефона"); return; }
+    window.location.href = smsHref(phones, reminderText(m));
+  });
+
+  document.getElementById("remindCopyBtn").addEventListener("click", function(){
+    var m = state.meetings.find(function(m){ return m.id===currentDetailId; });
+    if(!m) return;
+    var text = reminderText(m);
+    copyToClipboard(text).then(function(ok){
+      showToast(ok ? "Текст напоминания скопирован" : "Не удалось скопировать");
+    });
+  });
+
+  function copyToClipboard(text){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(text).then(function(){ return true; }).catch(function(){ return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+  function fallbackCopy(text){
+    try{
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    }catch(e){ return false; }
+  }
+
+  // ---------- ICS export ----------
+  function pad2(n){ return n<10 ? "0"+n : ""+n; }
+  function icsDate(d){
+    return d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+"T"+pad2(d.getHours())+pad2(d.getMinutes())+"00";
+  }
+  function buildIcs(m){
+    var start = meetingDate(m);
+    var end = meetingEndDate(m);
+    var attendees = (m.participantIds||[]).map(function(id){
+      var c = state.contacts.find(function(c){ return c.id===id; });
+      return c && c.email ? "ATTENDEE;CN=" + c.name.replace(/[,;]/g,"") + ":mailto:" + c.email : null;
+    }).filter(Boolean);
+    var lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Планер встреч//RU",
+      "BEGIN:VEVENT",
+      "UID:" + m.id + "@planner",
+      "DTSTAMP:" + icsDate(new Date()),
+      "DTSTART:" + icsDate(start),
+      "DTEND:" + icsDate(end),
+      "SUMMARY:" + escapeIcs(m.title),
+    ];
+    if(m.location) lines.push("LOCATION:" + escapeIcs(m.location));
+    if(m.notes) lines.push("DESCRIPTION:" + escapeIcs(m.notes));
+    lines = lines.concat(attendees);
+    if(m.reminderMinutes>0){
+      lines.push("BEGIN:VALARM");
+      lines.push("ACTION:DISPLAY");
+      lines.push("DESCRIPTION:" + escapeIcs(m.title));
+      lines.push("TRIGGER:-PT" + m.reminderMinutes + "M");
+      lines.push("END:VALARM");
+    }
+    lines.push("END:VEVENT");
+    lines.push("END:VCALENDAR");
+    return lines.join("\r\n");
+  }
+  function escapeIcs(s){
+    return String(s).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+  }
+
+  function downloadFile(filename, content, mime){
+    if(window.claude && typeof window.claude.use === "function"){
+      window.claude.use("downloads").then(function(downloads){
+        if(!downloads) throw new Error("unavailable");
+        return downloads.save({ filename: filename, data: content });
+      }).then(function(){
+        showToast("Файл сохранён");
+      }).catch(function(){
+        fallbackDownload(filename, content, mime);
+      });
+    } else {
+      fallbackDownload(filename, content, mime);
+    }
+  }
+  function fallbackDownload(filename, content, mime){
+    try{
+      var blob = new Blob([content], { type: mime });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+      showToast("Файл сохранён");
+    }catch(e){
+      showToast("Скачивание недоступно в этом окне");
+    }
+  }
+
+  document.getElementById("icsBtn").addEventListener("click", function(){
+    var m = state.meetings.find(function(m){ return m.id===currentDetailId; });
+    if(!m) return;
+    downloadFile("meeting-" + m.date + ".ics", buildIcs(m), "text/calendar");
+  });
+
+  // ---------- Notes ----------
+  function renderNotes(){
+    var list = document.getElementById("notesList");
+    var items = state.notes.slice().sort(function(a,b){ return b.createdAt - a.createdAt; });
+    if(items.length===0){
+      list.innerHTML = '<div class="empty">Заметок пока нет</div>';
+      return;
+    }
+    list.innerHTML = items.map(function(n){
+      var d = new Date(n.createdAt);
+      var stamp = pad(d.getDate())+"."+pad(d.getMonth()+1)+"."+d.getFullYear()+" "+pad(d.getHours())+":"+pad(d.getMinutes());
+      return '<div class="note-card" data-id="' + n.id + '">' +
+        '<div class="note-meta mono">' + stamp + '</div>' +
+        '<textarea data-id="' + n.id + '">' + escapeHtml(n.text) + '</textarea>' +
+        '<div class="note-date-row"><input type="date" class="date-input" data-datefor="' + n.id + '" value="' + (n.date||"") + '" title="Показать во вкладке «Встречи» на эту дату"></div>' +
+        '<div class="note-actions"><button class="btn ghost" data-send="' + n.id + '">Отправить</button><button class="btn ghost" data-save="' + n.id + '">Сохранить</button><button class="btn danger" data-del="' + n.id + '">Удалить</button></div>' +
+      '</div>';
+    }).join("");
+    list.querySelectorAll("[data-save]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.getAttribute("data-save");
+        var ta = list.querySelector('textarea[data-id="'+id+'"]');
+        var dateInput = list.querySelector('input[data-datefor="'+id+'"]');
+        var note = state.notes.find(function(n){ return n.id===id; });
+        if(note){
+          note.text = ta.value;
+          note.date = dateInput ? dateInput.value : note.date;
+          persist();
+          renderMeetings();
+          showToast("Заметка сохранена");
+        }
+      });
+    });
+    list.querySelectorAll("[data-del]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.getAttribute("data-del");
+        state.notes = state.notes.filter(function(n){ return n.id!==id; });
+        persist();
+        renderNotes();
+        renderMeetings();
+      });
+    });
+    list.querySelectorAll("[data-send]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.getAttribute("data-send");
+        var ta = list.querySelector('textarea[data-id="'+id+'"]');
+        openNoteSend(id, ta ? ta.value : "");
+      });
+    });
+  }
+
+  // ---------- Send note to contacts ----------
+  var currentNoteSendText = "";
+
+  function openNoteSend(noteId, text){
+    currentNoteSendText = text || "";
+    document.getElementById("noteSendId").value = noteId;
+    var box = document.getElementById("noteSendContacts");
+    if(state.contacts.length===0){
+      box.innerHTML = '<div class="no-contacts-hint">Нет контактов. Добавьте их во вкладке «Контакты».</div>';
+    } else {
+      box.innerHTML = state.contacts.map(function(c){
+        var missing = [];
+        if(!c.email) missing.push("email");
+        if(!c.phone) missing.push("телефона");
+        var hint = missing.length ? ' <span class="no-contacts-hint">(нет ' + missing.join(" и ") + ')</span>' : '';
+        return '<label class="check-item"><input type="checkbox" value="' + c.id + '">' + escapeHtml(c.name) + hint + '</label>';
+      }).join("");
+    }
+    openOverlay("noteSendOverlay");
+  }
+
+  document.getElementById("noteSendMailBtn").addEventListener("click", function(){
+    var emails = Array.prototype.slice.call(document.querySelectorAll("#noteSendContacts input:checked")).map(function(box){
+      var c = state.contacts.find(function(c){ return c.id===box.value; });
+      return c && c.email;
+    }).filter(Boolean);
+    if(emails.length===0){ showToast("Выберите получателя с email"); return; }
+    var subject = encodeURIComponent("Заметка");
+    var body = encodeURIComponent(currentNoteSendText);
+    window.location.href = "mailto:" + emails.join(",") + "?subject=" + subject + "&body=" + body;
+  });
+
+  document.getElementById("noteSendSmsBtn").addEventListener("click", function(){
+    var phones = Array.prototype.slice.call(document.querySelectorAll("#noteSendContacts input:checked")).map(function(box){
+      var c = state.contacts.find(function(c){ return c.id===box.value; });
+      return c && c.phone ? cleanPhone(c.phone) : null;
+    }).filter(Boolean);
+    if(phones.length===0){ showToast("Выберите получателя с телефоном"); return; }
+    window.location.href = smsHref(phones, currentNoteSendText);
+  });
+
+  document.getElementById("noteSendCopyBtn").addEventListener("click", function(){
+    copyToClipboard(currentNoteSendText).then(function(ok){
+      showToast(ok ? "Текст заметки скопирован" : "Не удалось скопировать");
+    });
+  });
+
+  document.getElementById("addNoteBtn").addEventListener("click", function(){
+    var ta = document.getElementById("newNoteText");
+    var dateField = document.getElementById("newNoteDate");
+    var text = ta.value.trim();
+    if(!text) return;
+    state.notes.push({ id: uid(), text: text, createdAt: Date.now(), date: dateField.value || "" });
+    persist();
+    ta.value = "";
+    dateField.value = "";
+    renderNotes();
+    renderMeetings();
+  });
+
+  // ---------- Contacts ----------
+  function initials(name){
+    return name.trim().split(/\s+/).slice(0,2).map(function(p){ return p.charAt(0).toUpperCase(); }).join("");
+  }
+
+  function renderContacts(){
+    var list = document.getElementById("contactsList");
+    if(state.contacts.length===0){
+      list.innerHTML = '<div class="empty">Контактов пока нет</div>';
+      return;
+    }
+    var items = state.contacts.slice().sort(function(a,b){ return a.name.localeCompare(b.name, "ru"); });
+    list.innerHTML = items.map(function(c){
+      var sub = [c.email, c.phone].filter(Boolean).join(" · ");
+      return '<div class="contact-row" data-id="' + c.id + '">' +
+        '<div class="avatar">' + initials(c.name) + '</div>' +
+        '<div><div class="c-name">' + escapeHtml(c.name) + '</div>' + (sub ? '<div class="c-sub">' + escapeHtml(sub) + '</div>' : '') + '</div>' +
+      '</div>';
+    }).join("");
+    list.querySelectorAll(".contact-row").forEach(function(row){
+      row.addEventListener("click", function(){
+        var c = state.contacts.find(function(c){ return c.id===row.getAttribute("data-id"); });
+        openContactForm(c);
+      });
+    });
+  }
+
+  function openContactForm(contact){
+    document.getElementById("contactFormTitle").textContent = contact ? "Изменить контакт" : "Новый контакт";
+    document.getElementById("contactId").value = contact ? contact.id : "";
+    document.getElementById("cName").value = contact ? contact.name : "";
+    document.getElementById("cEmail").value = contact ? (contact.email||"") : "";
+    document.getElementById("cPhone").value = contact ? (contact.phone||"") : "";
+    document.getElementById("deleteContactBtn").style.display = contact ? "inline-flex" : "none";
+    openOverlay("contactOverlay");
+  }
+
+  document.getElementById("addContactBtnInline").addEventListener("click", function(){ openContactForm(null); });
+
+  document.getElementById("saveContactBtn").addEventListener("click", function(){
+    var name = document.getElementById("cName").value.trim();
+    if(!name){ showToast("Введите имя контакта"); return; }
+    var id = document.getElementById("contactId").value;
+    var data = {
+      id: id || uid(),
+      name: name,
+      email: document.getElementById("cEmail").value.trim(),
+      phone: document.getElementById("cPhone").value.trim()
+    };
+    if(id){
+      var idx = state.contacts.findIndex(function(c){ return c.id===id; });
+      state.contacts[idx] = data;
+    } else {
+      state.contacts.push(data);
+    }
+    persist();
+    closeOverlay("contactOverlay");
+    renderContacts();
+    showToast("Контакт сохранён");
+  });
+
+  document.getElementById("deleteContactBtn").addEventListener("click", function(){
+    var id = document.getElementById("contactId").value;
+    state.contacts = state.contacts.filter(function(c){ return c.id!==id; });
+    state.meetings.forEach(function(m){
+      m.participantIds = (m.participantIds||[]).filter(function(pid){ return pid!==id; });
+    });
+    persist();
+    closeOverlay("contactOverlay");
+    renderContacts();
+    renderMeetings();
+    showToast("Контакт удалён");
+  });
+
+  // ---------- Notifications / reminders ----------
+  var notifBanner = document.getElementById("notifBanner");
+  var bannerDismissed = false;
+  function refreshBanner(){
+    if(bannerDismissed){ notifBanner.style.display = "none"; return; }
+    var supported = "Notification" in window;
+    notifBanner.style.display = (supported && Notification.permission === "default") ? "flex" : "none";
+  }
+  document.getElementById("enableNotifBtn").addEventListener("click", function(){
+    if(!("Notification" in window)) return;
+    Notification.requestPermission().then(function(){ refreshBanner(); });
+  });
+  document.getElementById("dismissNotifBtn").addEventListener("click", function(){
+    bannerDismissed = true;
+    refreshBanner();
+  });
+
+  function checkReminders(){
+    var now = new Date();
+    var changed = false;
+    state.meetings.forEach(function(m){
+      if(!m.reminderMinutes || m.notified) return;
+      var start = meetingDate(m);
+      var triggerAt = new Date(start.getTime() - m.reminderMinutes*60000);
+      if(now >= triggerAt && now < start){
+        fireReminder(m);
+        m.notified = true;
+        changed = true;
+      }
+    });
+    if(changed) persist();
+  }
+
+  function fireReminder(m){
+    var body = m.time + (m.location ? " · " + m.location : "");
+    if("Notification" in window && Notification.permission === "granted"){
+      try{ new Notification("Скоро встреча: " + m.title, { body: body, tag: m.id }); }
+      catch(e){ showToast("Скоро встреча: " + m.title + " (" + m.time + ")"); }
+    } else {
+      showToast("Скоро встреча: " + m.title + " (" + m.time + ")");
+    }
+  }
+
+  // ---------- Init ----------
+  document.getElementById("todayLabel").textContent = todayLabel();
+  refreshBanner();
+  renderMeetings();
+  renderNotes();
+  renderContacts();
+  checkReminders();
+  setInterval(checkReminders, 20000);
+  document.getElementById("fabAdd").style.display = "flex";
+})();
+</script>
+
+</body>
+</html>
